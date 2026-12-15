@@ -125,6 +125,31 @@ export function parsePeriodDateRange(period: string): { start: Date; end: Date }
   return null;
 }
 
+export function formatIsoStartDate(period: string): string {
+  const range = parsePeriodDateRange(period);
+  const d = range ? range.start : new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+export function toWeekDocumentId(period: string): string {
+  const range = parsePeriodDateRange(period);
+  if (range) {
+    const fmt = (d: Date) =>
+      `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    return `${fmt(range.start)}_to_${fmt(range.end)}`;
+  }
+  const slug = period
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 100);
+  return slug || `week_${Date.now()}`;
+}
+
 export function parsePeriodStartTimestamp(period: string): number {
   const range = parsePeriodDateRange(period);
   return range ? range.start.getTime() : Date.now();

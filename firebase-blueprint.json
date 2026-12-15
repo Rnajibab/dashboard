@@ -1,0 +1,63 @@
+{
+  "entities": {
+    "WeeklyReport": {
+      "title": "WeeklyReport",
+      "description": "A user's weekly operations, revenue streams, expense items, operational notes, and AI briefing snapshot.",
+      "type": "object",
+      "properties": {
+        "periodLabel": {
+          "type": "string",
+          "description": "Human-readable reporting period label such as 'Dec 8 – Dec 14, 2026'.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "startDate": {
+          "type": "string",
+          "description": "Chronological start date of the reporting week in YYYY-MM-DD format.",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "minLength": 10,
+          "maxLength": 10
+        },
+        "revenueStreams": {
+          "type": "array",
+          "description": "Bounded list of up to 50 revenue line items for the reporting week."
+        },
+        "expenseItems": {
+          "type": "array",
+          "description": "Bounded list of up to 50 expense line items with current week and prior week averages."
+        },
+        "operationalNotes": {
+          "type": "string",
+          "description": "Owner operational context and receipt notes for the week.",
+          "maxLength": 5000
+        },
+        "aiBriefing": {
+          "type": "string",
+          "description": "Optional AI-generated executive operations briefing Markdown.",
+          "maxLength": 20000
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-assigned timestamp of the most recent update."
+        }
+      },
+      "required": [
+        "periodLabel",
+        "startDate",
+        "revenueStreams",
+        "expenseItems",
+        "operationalNotes",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/weeklyReports/{weekId}": {
+      "schema": {
+        "$ref": "#/entities/WeeklyReport"
+      },
+      "description": "Private per-user weekly operational and expense reports synced across devices."
+    }
+  }
+}

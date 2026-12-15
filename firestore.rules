@@ -1,0 +1,116 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidWeeklyReport(data) {
+      return data.keys().hasAll([
+          'periodLabel',
+          'startDate',
+          'revenueStreams',
+          'expenseItems',
+          'operationalNotes',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'periodLabel',
+          'startDate',
+          'revenueStreams',
+          'expenseItems',
+          'operationalNotes',
+          'aiBriefing',
+          'updatedAt'
+        ])
+        && data.periodLabel is string
+        && data.periodLabel.size() >= 1
+        && data.periodLabel.size() <= 80
+        && data.startDate is string
+        && data.startDate.size() == 10
+        && data.startDate.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.revenueStreams is list
+        && data.revenueStreams.size() <= 50
+        && (
+          data.revenueStreams.size() == 0
+          || (
+            data.revenueStreams[0] is map
+            && data.revenueStreams[0].keys().hasAll(['id', 'name', 'amount'])
+            && data.revenueStreams[0].keys().hasOnly(['id', 'name', 'amount'])
+          )
+        )
+        && data.expenseItems is list
+        && data.expenseItems.size() <= 50
+        && (
+          data.expenseItems.size() == 0
+          || (
+            data.expenseItems[0] is map
+            && data.expenseItems[0].keys().hasAll(['id', 'name', 'current', 'prior'])
+            && data.expenseItems[0].keys().hasOnly(['id', 'name', 'current', 'prior'])
+          )
+        )
+        && data.operationalNotes is string
+        && data.operationalNotes.size() <= 5000
+        && (
+          !('aiBriefing' in data)
+          || data.aiBriefing == null
+          || (data.aiBriefing is string && data.aiBriefing.size() <= 20000)
+        )
+        && data.updatedAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    match /users/{userId}/weeklyReports/{weekId} {
+      allow get: if isValidId(userId) && isValidId(weekId) && isOwner(userId);
+      allow list: if isValidId(userId) && isOwner(userId);
+      allow create: if isValidId(userId)
+        && isValidId(weekId)
+        && isOwner(userId)
+        && isEmailVerified()
+        && isValidWeeklyReport(incoming());
+      allow update: if isValidId(userId)
+        && isValidId(weekId)
+        && isOwner(userId)
+        && isEmailVerified()
+        && isValidWeeklyReport(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'periodLabel',
+          'startDate',
+          'revenueStreams',
+          'expenseItems',
+          'operationalNotes',
+          'aiBriefing',
+          'updatedAt'
+        ]);
+      allow delete: if isValidId(userId)
+        && isValidId(weekId)
+        && isOwner(userId)
+        && isEmailVerified();
+    }
+  }
+}

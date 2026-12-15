@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Sparkles, Copy, Check, AlertCircle, RefreshCw } from 'lucide-react';
+import { Sparkles, Copy, Check, AlertCircle, RefreshCw, LogIn } from 'lucide-react';
 import { MarkdownView } from './MarkdownView';
 
 interface AiAnalystPanelProps {
@@ -7,6 +7,8 @@ interface AiAnalystPanelProps {
   isLoading: boolean;
   error: string | null;
   isStale: boolean;
+  requiresSignIn: boolean;
+  onSignIn: () => void;
   onGenerate: () => void;
 }
 
@@ -15,6 +17,8 @@ export const AiAnalystPanel: React.FC<AiAnalystPanelProps> = ({
   isLoading,
   error,
   isStale,
+  requiresSignIn,
+  onSignIn,
   onGenerate,
 }) => {
   const [copied, setCopied] = useState(false);
@@ -26,7 +30,6 @@ export const AiAnalystPanel: React.FC<AiAnalystPanelProps> = ({
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1800);
     } catch {
-      // Clipboard fallback
       const textarea = document.createElement('textarea');
       textarea.value = briefing;
       textarea.style.position = 'fixed';
@@ -77,21 +80,25 @@ export const AiAnalystPanel: React.FC<AiAnalystPanelProps> = ({
 
           <button
             type="button"
-            onClick={onGenerate}
+            onClick={requiresSignIn ? onSignIn : onGenerate}
             disabled={isLoading}
             className="inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-medium text-white bg-slate-900 hover:bg-slate-800 disabled:bg-slate-400 disabled:cursor-not-allowed rounded-lg transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
           >
             {isLoading ? (
               <RefreshCw className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
+            ) : requiresSignIn ? (
+              <LogIn className="w-4 h-4 shrink-0" aria-hidden="true" />
             ) : (
               <Sparkles className="w-4 h-4 shrink-0" aria-hidden="true" />
             )}
             <span>
               {isLoading
                 ? 'Analyzing Weekly Data...'
-                : briefing
-                  ? 'Regenerate AI Briefing'
-                  : 'Generate AI Briefing'}
+                : requiresSignIn
+                  ? 'Sign in to Generate'
+                  : briefing
+                    ? 'Regenerate AI Briefing'
+                    : 'Generate AI Briefing'}
             </span>
           </button>
         </div>
@@ -114,15 +121,13 @@ export const AiAnalystPanel: React.FC<AiAnalystPanelProps> = ({
 
         {isStale && briefing && !isLoading && (
           <div className="mb-4 px-3.5 py-2.5 rounded-lg bg-amber-50 border border-amber-200 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-900">
-            <span>
-              Figures or notes changed since this briefing was generated.
-            </span>
+            <span>Figures or notes changed since this briefing was generated.</span>
             <button
               type="button"
-              onClick={onGenerate}
+              onClick={requiresSignIn ? onSignIn : onGenerate}
               className="font-semibold text-amber-800 hover:text-amber-950 underline underline-offset-2"
             >
-              Refresh analysis
+              {requiresSignIn ? 'Sign in to refresh' : 'Refresh analysis'}
             </button>
           </div>
         )}
@@ -146,6 +151,26 @@ export const AiAnalystPanel: React.FC<AiAnalystPanelProps> = ({
         ) : briefing ? (
           <div className="flex-1">
             <MarkdownView content={briefing} />
+          </div>
+        ) : requiresSignIn ? (
+          <div className="flex-1 min-h-[260px] flex flex-col items-center justify-center text-center px-6 py-10 border border-dashed border-slate-200 rounded-lg bg-slate-50/50">
+            <div className="w-10 h-10 rounded-lg bg-white border border-slate-200 flex items-center justify-center mb-3 text-slate-700">
+              <LogIn className="w-5 h-5" aria-hidden="true" />
+            </div>
+            <h3 className="text-sm font-semibold text-slate-900">
+              Sign in with Google to generate AI briefings
+            </h3>
+            <p className="text-xs text-slate-500 max-w-sm mt-1.5 leading-relaxed">
+              Sign in with Google to generate AI briefings and sync your reports to the cloud.
+            </p>
+            <button
+              type="button"
+              onClick={onSignIn}
+              className="mt-4 inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition-colors"
+            >
+              <LogIn className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Sign in with Google</span>
+            </button>
           </div>
         ) : (
           <div className="flex-1 min-h-[260px] flex flex-col items-center justify-center text-center px-6 py-10 border border-dashed border-slate-200 rounded-lg bg-slate-50/50">

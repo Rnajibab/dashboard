@@ -9,7 +9,13 @@ import {
   BookmarkPlus,
   Plus,
   History,
+  Cloud,
+  CloudUpload,
+  LogIn,
+  LogOut,
+  HardDrive,
 } from 'lucide-react';
+import type { User } from 'firebase/auth';
 import {
   PRESET_PERIODS,
   SavedWeekSnapshot,
@@ -23,6 +29,14 @@ interface TopHeaderProps {
   period: string;
   savedWeeks: SavedWeekSnapshot[];
   activeWeekId: string | null;
+  user: User | null;
+  authReady: boolean;
+  isFirebaseConfigured: boolean;
+  isCloudSyncing: boolean;
+  hasZeroCloudWeeks: boolean;
+  onSignIn: () => void;
+  onSignOut: () => void;
+  onImportSampleWeeksToCloud: () => void;
   onPeriodChange: (period: string) => void;
   onSelectSavedWeek: (weekId: string) => void;
   onSaveCurrentWeek: () => void;
@@ -37,6 +51,14 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
   period,
   savedWeeks,
   activeWeekId,
+  user,
+  authReady,
+  isFirebaseConfigured,
+  isCloudSyncing,
+  hasZeroCloudWeeks,
+  onSignIn,
+  onSignOut,
+  onImportSampleWeeksToCloud,
   onPeriodChange,
   onSelectSavedWeek,
   onSaveCurrentWeek,
@@ -118,7 +140,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
 
   return (
     <header className="bg-white border-b border-slate-200 sticky top-0 z-30">
-      {/* Row 1: App Title, Active Reporting Period, CSV & Export Actions */}
+      {/* Row 1: App Title, Active Reporting Period, Actions & Google Account */}
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 min-w-0">
           <h1 className="text-lg sm:text-xl font-semibold tracking-tight text-slate-900 whitespace-nowrap">
@@ -226,21 +248,21 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="inline-flex items-center gap-2 px-3.5 py-2 text-sm font-medium text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+            className="inline-flex items-center gap-2 px-3 py-1.5 text-xs sm:text-sm font-medium text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
           >
-            <Upload className="w-4 h-4 text-slate-500 shrink-0" aria-hidden="true" />
+            <Upload className="w-3.5 h-3.5 text-slate-500 shrink-0" aria-hidden="true" />
             <span>Upload CSV</span>
           </button>
 
           <button
             type="button"
             onClick={handleResetClick}
-            className="inline-flex items-center gap-2 px-3.5 py-2 text-sm font-medium text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+            className="inline-flex items-center gap-2 px-3 py-1.5 text-xs sm:text-sm font-medium text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
           >
             {justReset ? (
-              <Check className="w-4 h-4 text-emerald-600 shrink-0" aria-hidden="true" />
+              <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" aria-hidden="true" />
             ) : (
-              <RotateCcw className="w-4 h-4 text-slate-500 shrink-0" aria-hidden="true" />
+              <RotateCcw className="w-3.5 h-3.5 text-slate-500 shrink-0" aria-hidden="true" />
             )}
             <span>{justReset ? 'Restored' : 'Reset to Sample Data'}</span>
           </button>
@@ -248,11 +270,66 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
           <button
             type="button"
             onClick={onExportMarkdown}
-            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+            className="inline-flex items-center gap-2 px-3.5 py-1.5 text-xs sm:text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
           >
-            <Download className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <Download className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span>Export Briefing (.md)</span>
           </button>
+
+          {/* Firebase Auth Control */}
+          {!isFirebaseConfigured ? (
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-amber-800 bg-amber-50 border border-amber-200 rounded-lg whitespace-nowrap shrink-0">
+              <HardDrive className="w-3.5 h-3.5 text-amber-700 shrink-0" aria-hidden="true" />
+              <span>Demo / Local Mode — Configure Firebase to Sync</span>
+            </span>
+          ) : !authReady ? (
+            <span className="px-3 py-1.5 text-xs text-slate-400 whitespace-nowrap shrink-0">
+              Checking session...
+            </span>
+          ) : user ? (
+            <div className="flex items-center gap-2.5 pl-2 border-l border-slate-200 shrink-0">
+              <div className="flex items-center gap-2">
+                {user.photoURL ? (
+                  <img
+                    src={user.photoURL}
+                    alt={user.displayName || 'Account avatar'}
+                    referrerPolicy="no-referrer"
+                    className="w-7 h-7 rounded-full border border-slate-200 object-cover shrink-0"
+                  />
+                ) : (
+                  <div className="w-7 h-7 rounded-full bg-emerald-100 text-emerald-800 text-xs font-semibold flex items-center justify-center shrink-0">
+                    {(user.displayName || user.email || 'U').charAt(0).toUpperCase()}
+                  </div>
+                )}
+                <div className="hidden md:block leading-tight">
+                  <div className="text-xs font-semibold text-slate-900 max-w-[140px] truncate">
+                    {user.displayName || user.email}
+                  </div>
+                  <div className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700">
+                    <Cloud className="w-3 h-3 shrink-0" aria-hidden="true" />
+                    <span>{isCloudSyncing ? 'Syncing...' : 'Cloud Synced'}</span>
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={onSignOut}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg transition-colors whitespace-nowrap shrink-0"
+              >
+                <LogOut className="w-3.5 h-3.5 text-slate-500 shrink-0" aria-hidden="true" />
+                <span>Sign Out</span>
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={onSignIn}
+              className="inline-flex items-center gap-2 px-3.5 py-1.5 text-xs sm:text-sm font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+            >
+              <LogIn className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>Sign in with Google</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -284,47 +361,56 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
               {savedMenuOpen && (
                 <div className="absolute left-0 mt-1.5 w-80 bg-white border border-slate-200 rounded-xl shadow-lg p-1.5 z-40">
                   <div className="px-2.5 py-1.5 text-xs font-medium text-slate-500 flex items-center justify-between">
-                    <span>Saved Weekly Snapshots</span>
+                    <span>{user ? 'Cloud Saved Reports' : 'Saved Weekly Snapshots'}</span>
                     <span className="font-mono tabular-nums">{orderedWeeks.length}</span>
                   </div>
-                  <div className="max-h-64 overflow-y-auto divide-y divide-slate-100">
-                    {orderedWeeks.map((week) => {
-                      const m = computeMetrics(week);
-                      const isSelected = week.id === activeSavedWeek?.id;
-                      return (
-                        <button
-                          key={week.id}
-                          type="button"
-                          onClick={() => {
-                            onSelectSavedWeek(week.id);
-                            setSavedMenuOpen(false);
-                          }}
-                          className={`w-full px-2.5 py-2 text-left rounded-lg transition-colors flex items-center justify-between gap-2 ${
-                            isSelected ? 'bg-emerald-50' : 'hover:bg-slate-50'
-                          }`}
-                        >
-                          <div className="min-w-0">
-                            <div
-                              className={`text-xs sm:text-sm truncate tabular-nums ${
-                                isSelected
-                                  ? 'font-semibold text-emerald-900'
-                                  : 'font-medium text-slate-800'
-                              }`}
-                            >
-                              {week.period}
+                  {orderedWeeks.length === 0 ? (
+                    <div className="px-3 py-4 text-xs text-slate-500 text-center">
+                      No saved weeks in cloud yet. Click &ldquo;Import Sample Weeks to Cloud&rdquo; or &ldquo;Save Current Week&rdquo;.
+                    </div>
+                  ) : (
+                    <div className="max-h-64 overflow-y-auto divide-y divide-slate-100">
+                      {orderedWeeks.map((week) => {
+                        const m = computeMetrics(week);
+                        const isSelected = week.id === activeSavedWeek?.id;
+                        return (
+                          <button
+                            key={week.id}
+                            type="button"
+                            onClick={() => {
+                              onSelectSavedWeek(week.id);
+                              setSavedMenuOpen(false);
+                            }}
+                            className={`w-full px-2.5 py-2 text-left rounded-lg transition-colors flex items-center justify-between gap-2 ${
+                              isSelected ? 'bg-emerald-50' : 'hover:bg-slate-50'
+                            }`}
+                          >
+                            <div className="min-w-0">
+                              <div
+                                className={`text-xs sm:text-sm truncate tabular-nums ${
+                                  isSelected
+                                    ? 'font-semibold text-emerald-900'
+                                    : 'font-medium text-slate-800'
+                                }`}
+                              >
+                                {week.period}
+                              </div>
+                              <div className="text-[11px] font-mono tabular-nums text-slate-500 mt-0.5">
+                                Net: {formatSignedCurrency(m.netProfit)}
+                                {week.aiBriefing ? ' · AI Briefing saved' : ''}
+                              </div>
                             </div>
-                            <div className="text-[11px] font-mono tabular-nums text-slate-500 mt-0.5">
-                              Net: {formatSignedCurrency(m.netProfit)}
-                              {week.aiBriefing ? ' · AI Briefing saved' : ''}
-                            </div>
-                          </div>
-                          {isSelected && (
-                            <Check className="w-4 h-4 text-emerald-600 shrink-0" aria-hidden="true" />
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
+                            {isSelected && (
+                              <Check
+                                className="w-4 h-4 text-emerald-600 shrink-0"
+                                aria-hidden="true"
+                              />
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -350,6 +436,17 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
               <Plus className="w-3.5 h-3.5 text-emerald-700 shrink-0" aria-hidden="true" />
               <span>+ New Week</span>
             </button>
+
+            {user && hasZeroCloudWeeks && (
+              <button
+                type="button"
+                onClick={onImportSampleWeeksToCloud}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-medium text-blue-800 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg transition-colors whitespace-nowrap shrink-0"
+              >
+                <CloudUpload className="w-3.5 h-3.5 text-blue-700 shrink-0" aria-hidden="true" />
+                <span>Import Sample Weeks to Cloud</span>
+              </button>
+            )}
           </div>
 
           <div className="text-xs text-slate-500 flex items-center gap-2 whitespace-nowrap">
@@ -357,7 +454,13 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
               {orderedWeeks.length} {orderedWeeks.length === 1 ? 'week' : 'weeks'} tracked
             </span>
             <span aria-hidden="true">·</span>
-            <span>Auto-saved locally</span>
+            <span>
+              {user
+                ? 'Synced to Cloud Firestore'
+                : isFirebaseConfigured
+                  ? 'Local mode (sign in optional for cloud sync)'
+                  : 'Local mode'}
+            </span>
           </div>
         </div>
       </div>

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, Trash2, AlertTriangle } from 'lucide-react';
+import { Plus, Trash2, AlertTriangle, Camera } from 'lucide-react';
 import {
   DashboardData,
   ExpenseItem,
@@ -111,6 +111,7 @@ interface DataEditorPanelProps {
   onAddExpense: () => void;
   onRemoveExpense: (id: string) => void;
   onNotesChange: (notes: string) => void;
+  onOpenReceiptScanner: () => void;
 }
 
 export const DataEditorPanel: React.FC<DataEditorPanelProps> = ({
@@ -125,6 +126,7 @@ export const DataEditorPanel: React.FC<DataEditorPanelProps> = ({
   onAddExpense,
   onRemoveExpense,
   onNotesChange,
+  onOpenReceiptScanner,
 }) => {
   return (
     <section
@@ -246,14 +248,24 @@ export const DataEditorPanel: React.FC<DataEditorPanelProps> = ({
               </span>
             </p>
           </div>
-          <button
-            type="button"
-            onClick={onAddExpense}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-lg transition-colors whitespace-nowrap shrink-0"
-          >
-            <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>+ Add Line Item</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={onOpenReceiptScanner}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg transition-colors whitespace-nowrap shrink-0"
+            >
+              <Camera className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" />
+              <span>Scan Receipt</span>
+            </button>
+            <button
+              type="button"
+              onClick={onAddExpense}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-lg transition-colors whitespace-nowrap shrink-0"
+            >
+              <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>+ Add Line Item</span>
+            </button>
+          </div>
         </div>
 
         <div className="overflow-x-auto">
