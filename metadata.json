@@ -1,0 +1,8 @@
+{
+  "name": "Weekly Operations & Expense Dashboard",
+  "description": "Executive weekly operations, expense spike intelligence, and AI-powered business briefing dashboard for local digital services and retail owners.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
